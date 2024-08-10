@@ -1,0 +1,1 @@
+I recommend looking at the [`ManagerJob`s](../tree/main/Source/ColonyManagerRedux/ManagerJobs) from the mod for complete examples of how to make a job. I will put additional clarifying information on this page at a later time if enough people tell me there's something that's not obvious about the way they work.
