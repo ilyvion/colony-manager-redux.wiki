@@ -1,1 +1,5 @@
 I recommend looking at the [`ManagerJob`s](../tree/main/Source/ColonyManagerRedux.Managers/ManagerJobs) from the mod for complete examples of how to make a job. I will put additional clarifying information on this page at a later time if enough people tell me there's something that's not obvious about the way they work.
+
+`ManagerJob` comes in a few generic flavors, all of which you inherit from instead of the non-generic `ManagerJob` directly:
+* `ManagerJob<TSettings>` and `ManagerJob<TSettings, TWorkData>`, where `TSettings` is your [`ManagerSettings`](ManagerSettings) class (or `ManagerSettings` itself if you don't have one).
+* `ManagerJob<TSettings, TDefaultSettings, TWorkData>`, which additionally exposes a `ManagerDefaultSettings` property typed as your [`ManagerDefaultSettings`](ManagerDefaultSettings) class. Use this variant if your feature sets `managerDefaultSettingsClass`. If you have no genuine `ManagerSettings` class of your own, bind `TSettings` to the abstract `ManagerSettings` base itself.

@@ -7,7 +7,8 @@ The core of adding a new feature to Colony Manager Redux is the `ManagerDef`:
     <iconPath>UI/Icons/MyCustomIcon</iconPath>
     <iconArea>Middle</iconArea>
     <managerJobClass>My.Custom.ManagerJob</managerJobClass>
-    <managerJobSettingsClass>My.Custom.ManagerJobSettings</managerJobSettingsClass>
+    <managerSettingsClass>My.Custom.ManagerSettings</managerSettingsClass>
+    <managerDefaultSettingsClass>My.Custom.ManagerDefaultSettings</managerDefaultSettingsClass>
     <managerTabClass>My.Custom.ManagerTab</managerTabClass>
     <jobComps>
         <li Class="ColonyManagerRedux.CompProperties_ManagerJobHistory">
@@ -32,7 +33,8 @@ These fields are as follows:
 * `iconPath`: The path to the texture used to represent your manager tab/job visually in the various parts of the manager tab window.
 * `iconArea`: Can be one of `Left`, `Middle` and `Right`. This value is optional and defaults to `Middle` when left out. The manager tab window is divided into those three sections; the left and right areas are meant for "specialty" tabs, while "regular" job tabs are intended to go in the middle.
 * `managerJobClass`: This sets the [`ManagerJob`](ManagerJob) class associated with your manager feature. This field is optional, as not all manager features need to have associated jobs. Examples of features from the Colony Manager Redux mod without this class set are the overview tab and the logs tab.
-* `managerJobSettingsClass`: This sets the [`ManagerJobSettings`](ManagerJobSettings) class associated with your manager feature. This field is optional. These classes are used to render the setting tabs in the Colony Manager Redux mod settings window, so if you'd like to place your own settings there, you can use this field. It's up to you whether you want to put your settings in your own mod settings or use this feature.
+* `managerSettingsClass`: This sets the [`ManagerSettings`](ManagerSettings) class associated with your manager feature. This field is optional. These classes are used to render a top-level settings tab in the Colony Manager Redux mod settings window, so if you'd like to place your own genuinely global settings there, you can use this field. It's up to you whether you want to put your settings in your own mod settings or use this feature.
+* `managerDefaultSettingsClass`: This sets the [`ManagerDefaultSettings`](ManagerDefaultSettings) class associated with your manager feature. This field is optional. Use it for the default values a newly created job of your feature should start with (target counts, culling behavior, thresholds, etc.); these are rendered in the shared "Job Defaults" tab rather than getting a tab of their own.
 * `managerTabClass`: This sets the [`ManagerTab`](ManagerTab) class associated with your manager feature. Unlike the other classes, this one is required. This class is responsible for everything related to the manager tab that is shown in the manager tab window.
 * `jobComps`: A list of [`ManagerJobCompProperties`](../blob/main/Source/ColonyManagerRedux/Comps/ManagerJobCompProperties.cs). Like comps from the main game, these can be used to add extra features to manager jobs. The ones provided by the Colony Manager Redux itself are:
   * [`CompProperties_ManagerJobHistory`](../blob/main/Source/ColonyManagerRedux/Comps/CompManagerJobHistory.cs), which is responsible for recording historical job data over time.

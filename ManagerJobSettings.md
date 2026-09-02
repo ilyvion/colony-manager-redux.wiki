@@ -1,1 +1,0 @@
-I recommend looking at the [`ManagerJobSetting`s](../tree/main/Source/ColonyManagerRedux.Managers/ManagerJobs/Settings) from the mod for complete examples of how to make job settings. I will put additional clarifying information on this page at a later time if enough people tell me there's something that's not obvious about the way they work.
