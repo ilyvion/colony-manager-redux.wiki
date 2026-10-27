@@ -36,7 +36,7 @@ public sealed class ManagerJob_MyJob : ManagerJob<ManagerSettings, MyWorkData>
 
 The attribute isn't inherited, so mark each class and method that declares a coroutine, including nested classes such as your [`HistoryWorker`](HistoryWorker). Mark the helper coroutines your gather and execute phases call too, not just the phases themselves, so each kind of work can be tuned on its own.
 
-If a method only uses one of the two settings, turn off the other one so it isn't shown, e.g. `[CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]` for a method that only pauses between steps. `HasTicksBetweenOperationsSetting` does the same for the other setting.
+If a method only uses one of the two settings, turn off the other one so it isn't shown, e.g. `[CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]` for a method that only pauses between steps. `HasTicksBetweenOperationsSetting` does the same for the other setting. Turning off both is an error: the method is logged as an error and left out of the settings.
 
 ## Labels
 
