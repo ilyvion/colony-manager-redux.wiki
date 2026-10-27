@@ -1,5 +1,75 @@
-When making a `ManagerTab`, you have the option to inherit from either `ManagerTab` or `ManagerTab<T> where T : ManagerJob`. The latter mostly just comes with some convenience features for working with tabs that handle a specific job.
+A `ManagerTab` is your feature's tab in the manager window. Each map's manager makes one instance of every feature's tab, so a tab can keep UI state such as the selected job or scroll positions.
 
-I recommend looking at the [`ManagerTab`s](../tree/main/Source/ColonyManagerRedux.Managers/ManagerTabs) from the mod for complete examples of how to make a tab. I will put additional clarifying information on this page at a later time if enough people tell me there's something that's not obvious about the way they work.
+I recommend looking at the [`ManagerTab`s](../tree/main/Source/ColonyManagerRedux.Managers/ManagerTabs) from the mod for complete examples; `ManagerTab_Foraging` is one of the smaller ones.
 
-If a `ManagerTab` implements `IExposable`, it will be deep-scribed by the mod, so if your tab needs to save data, simply implement `IExposable` for it.
+## Choosing a base class
+
+* `ManagerTab<TJob>`, where `TJob` is your [`ManagerJob`](ManagerJob) class, is what a tab for a job type normally uses. Its job list shows only jobs of that type, `SelectedJob` gives you the selected job already cast to `TJob`, and its `DrawSection` method draws sections that [job comps](ManagerJobComp) can add to.
+* `ManagerTab<TJob, TSettings>` additionally exposes a `ManagerSettings` property typed as your [`ManagerSettings`](ManagerSettings) class.
+* `ManagerTab` is for tabs that don't belong to a job type, like the overview and logs tabs.
+
+The constructor must take the `Manager` as its only parameter:
+
+```csharp
+public sealed class ManagerTab_MyJob(Manager manager) : ManagerTab<ManagerJob_MyJob>(manager)
+{
+    protected override void DoMainContent(Rect rect) { ... }
+}
+```
+
+## Layout
+
+By default, `DoTabContents` draws a "New job" button and the list of jobs on the left, and calls `DoMainContent` with the rest of the space when a job is selected. When a tab is made, it also creates a new, unmanaged job and selects it, so the player can start configuring it right away. Override these to change that:
+* `ShouldHaveNewJobButton`, `AllowJobDeselect`, `DoMainContentWhenNothingSelected` and `CreateNewSelectedJobOnMake`.
+* `DoJobList`, `DrawNewJobButton` and `DoTabContents` itself.
+* `DrawLocalListEntry`, `GetMainLabel` and `GetSubLabel`, which draw a job's row in the job list (the sub label defaults to the job's targets). The overview tab uses `GetMainLabel` and `GetSubLabel` too.
+* `DrawOverviewDetails`, which draws the selected job's details in the overview tab. It draws the job's history graph by default.
+
+A newly created job isn't managed until the player says so. The mod's tabs show a "Manage" button for an unmanaged selected job, which sets `IsManaged = true` and adds it with `Manager.JobTracker.Add(job)`, and a "Delete" button for a managed one, which calls `Manager.JobTracker.Delete(job)` and selects a new job from `MakeNewJob()`.
+
+### Sections
+
+The mod's tabs lay out their settings as columns of sections:
+
+```csharp
+private const string OptionsColumn = "MyJob.Options";
+
+protected override void DoMainContent(Rect rect)
+{
+    Widgets.DrawMenuSection(rect);
+
+    Widgets_Section.BeginSectionColumn(rect, OptionsColumn, out var position, out var width);
+    DrawSection(OptionsColumn, "Threshold", ref position, width, DrawThreshold, "ColonyManagerRedux.Threshold".Translate());
+    DrawSection(OptionsColumn, "Area", ref position, width, DrawArea, "MyMod.Area".Translate());
+    Widgets_Section.EndSectionColumn(OptionsColumn, position);
+}
+
+private float DrawArea(ManagerJob_MyJob job, Vector2 pos, float width) =>
+    AreaAllowedGUI.DoAllowedAreaSelectorsWithInvert(ref pos, width, ref job.Area, ref job.InvertArea, 5, Manager);
+```
+
+A section's drawer function draws at the given position and returns the height it used. The column and section names identify the section to job comps, which can add content before and after it (this is how the [AAAA integration](AAAA-integration) adds its toggle under area sections), so keep them stable once released. Pass a method, not a lambda, as the drawer function, or pass an `id`; a lambda has no stable identity, and the mod logs a warning about it.
+
+### Helpers
+
+The mod's own UI helpers are public too, including:
+* `Trigger_Threshold.DrawTriggerConfig` for a job's threshold settings.
+* `AreaAllowedGUI` and `StockpileGUI` for area and stockpile selectors.
+* `Utilities.DrawToggle` and `Utilities.DrawToggleDefList` for checkbox rows and lists of defs to allow.
+* `DrawShortcutRows`, which draws an "All" row and one shortcut row per `ShortcutCategory<T>` (a label key, a tooltip key and a predicate) above a list of options. Rows that wouldn't toggle anything, or that would toggle the same options as the "All" row, are hidden, and the rows support the modifier clicks described in their tooltips.
+* `CullingScrollList.DrawRow`, which skips drawing rows that are scrolled out of view.
+
+## Other members you can override
+
+* `Enabled` and `DisabledReason`: Whether the tab can be opened, and the tooltip shown when it can't (the power tab is disabled until power management is researched, among other things).
+* `Label`: The tab's name, from the `ManagerDef`'s label by default.
+* `PostMake()`: Called after the tab is made.
+* `PreOpen()`/`PostOpen()` and `PreClose()`/`PostClose()`: Called when the player switches to or away from the tab, and when the manager window opens or closes while the tab is the current one.
+* `PreSelect()`/`PostSelect()`: Called around a job being selected.
+* `Tick()`: Called every tick.
+* `Refresh()`: Called after the player reorders jobs; the mod's tabs also call it after adding or deleting a job.
+* `Notify_PawnsChanged()`: Called when the colony's pawns change.
+
+## Saving
+
+If a `ManagerTab` implements `IExposable`, it's deep-saved along with the map's manager, so if your tab needs to save data, simply implement `IExposable` for it.

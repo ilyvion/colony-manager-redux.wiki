@@ -1,5 +1,98 @@
-I recommend looking at the [`ManagerJob`s](../tree/main/Source/ColonyManagerRedux.Managers/ManagerJobs) from the mod for complete examples of how to make a job. I will put additional clarifying information on this page at a later time if enough people tell me there's something that's not obvious about the way they work.
+A `ManagerJob` is one configured task of your feature, like "keep 200 berries in stock" for foraging. The player creates jobs in your [`ManagerTab`](ManagerTab), and the manager colonist works through them in priority order whenever they're due for an update.
 
-`ManagerJob` comes in a few generic flavors, all of which you inherit from instead of the non-generic `ManagerJob` directly:
-* `ManagerJob<TSettings>` and `ManagerJob<TSettings, TWorkData>`, where `TSettings` is your [`ManagerSettings`](ManagerSettings) class (or `ManagerSettings` itself if you don't have one).
-* `ManagerJob<TSettings, TDefaultSettings, TWorkData>`, which additionally exposes a `ManagerDefaultSettings` property typed as your [`ManagerDefaultSettings`](ManagerDefaultSettings) class. Use this variant if your feature sets `managerDefaultSettingsClass`. If you have no genuine `ManagerSettings` class of your own, bind `TSettings` to the abstract `ManagerSettings` base itself.
+I recommend looking at the [`ManagerJob`s](../tree/main/Source/ColonyManagerRedux.Managers/ManagerJobs) from the mod for complete examples; `ManagerJob_Foraging` is one of the smaller ones.
+
+## Choosing a base class
+
+Inherit from one of the generic flavors rather than the non-generic `ManagerJob` directly:
+* `ManagerJob<TSettings, TWorkData>`, where `TSettings` is your [`ManagerSettings`](ManagerSettings) class and `TWorkData` is the type that carries information from the job's gather phase to its execute phase (see below).
+* `ManagerJob<TSettings, TDefaultSettings, TWorkData>`, which additionally exposes a `ManagerDefaultSettings` property typed as your [`ManagerDefaultSettings`](ManagerDefaultSettings) class. Use this one if your `ManagerDef` sets `managerDefaultSettingsClass`.
+
+If you have no `ManagerSettings` class of your own, use the abstract `ManagerSettings` base class itself as `TSettings`. The `ManagerSettings` and `ManagerDefaultSettings` properties throw if your `ManagerDef` doesn't register a class of that type.
+
+The constructor must take the `Manager` as its first parameter:
+
+```csharp
+[CoroutineSettingsType]
+public sealed class ManagerJob_MyJob
+    : ManagerJob<ManagerSettings, ManagerDefaultSettings_MyJob, ManagerJob_MyJob.WorkData>
+{
+    public sealed class WorkData
+    {
+        public List<Thing> ToDesignate = [];
+    }
+
+    public ManagerJob_MyJob(Manager manager)
+        : base(manager)
+    {
+        Trigger = new Trigger_Threshold(this, Trigger_Threshold.AccumulationOnlyOps);
+    }
+
+    public override IEnumerable<string> Targets => ...;
+    public override WorkTypeDef? WorkTypeDef => WorkTypeDefOf.Growing;
+    public override void CleanUp(ManagerLog? jobLog = null) => ...;
+
+    [CoroutineSettingsMethod]
+    protected override Coroutine GatherJobDataCoroutine(ManagerLog jobLog, AnyBoxed<WorkData?> data) => ...;
+
+    [CoroutineSettingsMethod]
+    protected override Coroutine ExecuteJobDataCoroutine(ManagerLog jobLog, WorkData data, Boxed<bool> workDone) => ...;
+}
+```
+
+Jobs are created through the `ManagerDef` (`ManagerTab.MakeNewJob()` in a tab, or `manager.NewJob<T>(def)` elsewhere), not with `new`, since that's what sets up the job's def and comps. Extra arguments passed to either are passed on to the constructor after the `Manager`.
+
+## Doing the work: gather and execute
+
+When the manager colonist works on a job, the job's work is split into two phases:
+* `GatherJobDataCoroutine` runs as soon as the colonist starts working at the manager station. It decides what needs to be done (find candidate targets, sort them, work out how many designations to add or remove) **without changing anything in the game**, and puts its decisions in `data.Value`. Leaving `data.Value` as `null` means there's nothing to do, and the execute phase is skipped.
+* `ExecuteJobDataCoroutine` runs near the end of the colonist's work and applies the decisions in `data`. Set `workDone.Value = true` if the job actually changed something; if it didn't, the manager moves on to the next job in the same work session.
+
+Because the gather phase only decides, a colonist who gets interrupted partway through hasn't changed anything, and once the execute phase finishes, the colonist's work finishes right away. Since the game can change between the two phases, the execute phase should check that each target is still valid (still spawned, still allowed, not already designated) before acting on it.
+
+Both methods are coroutines from ilyvion's Laboratory and can spread their work over several ticks: `yield return new ResumeAfterTicks(n)` pauses, and `yield return otherCoroutine.ResumeWhenOtherCoroutineIsCompleted()` runs another coroutine to completion. Use the [performance settings](Performance-settings) to decide how often to pause.
+
+`ManagerLog jobLog` is the log entry for this run, shown in the logs tab. Use `jobLog.AddDetail(text, targets)` to record what the job did; the targets become clickable in the log.
+
+A job that throws from any of its methods is suspended and the exception is shown in its tab, without affecting other jobs.
+
+> [!NOTE]
+> `TryDoJobCoroutine`, the single-phase method jobs used to override, still works but is obsolete and will be removed. A job that overrides it instead of the two phases has all its work run in the execute phase.
+
+## Members to implement
+
+* `Targets`: Labels of what the job works on, e.g. the allowed plants. The tab shows them under the job's name. Call `Notify_TargetsChanged()` whenever the set changes, since the joined label is cached.
+* `WorkTypeDef`: The work type colonists use to carry out the job's designations, or `null`. The overview tab uses it to list the colonists doing that work.
+* `CleanUp(ManagerLog? jobLog)`: Remove the job's outstanding designations. It's called when the job is deleted; the mod's own jobs also call it from their execute phase when they become completed, so leftover designations don't push the stock past the target. The protected helpers `CleanUpDesignations`, `CleanDeadDesignations`, `PlanDisallowedDesignations` and `ExecuteDisallowedDesignations` cover the usual cases for a job that keeps a `List<Designation>`.
+
+## Triggers and job state
+
+Set `Trigger` in the constructor. `Trigger_Threshold` is the trigger the mod's own jobs use: a target count, a comparison (less than, equal to, and so on), a thing filter and optionally a stockpile, with the configuration UI drawn by `DrawTriggerConfig` and progress bars drawn in the job list. Pass `Trigger_Threshold.AccumulationOnlyOps` to its constructor if your job can only add to the stock, not remove from it, so the "greater than" comparison isn't offered. In your gather phase:
+* `Trigger.State` is `true` while the job still has work to do.
+* `GetDirective(count)` says whether the count should go up, down or stay as it is, which is what to use for comparisons other than "less than".
+
+A custom trigger can derive from the abstract `Trigger` class.
+
+Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and back to `Active` when it isn't. A completed job is shown with a stamp in the job list, and its runs aren't logged until it becomes active again.
+
+## Lifecycle and saving
+
+* `PostMake()`: Called once after a new job is created. Copy your default settings into the job here.
+* `ExposeData()`: Call `base.ExposeData()` first. A job is saved in three situations: normal saving and loading; moving to another map on a gravship, where `Manager.ScribeSameMapData` is `false`; and importing, exporting or applying a job template, where `Manager.ScribeSameGameData` is also `false`. Only save references to things, areas, stockpiles and designations when `Manager.ScribeSameMapData` is `true`. Save game-specific values such as tick timestamps only when `Manager.ScribeSameGameData` is `true`. `Utilities.Scribe_AreaByLabel` and `Utilities.Scribe_AreasByLabel` save areas by name otherwise, so they're restored on a map that has areas with the same names.
+* `PreExport()`/`PostExport()` and `PreImport()`/`PostImport()`: Called around export and import, e.g. to drop allowed targets that don't exist in the game being imported into.
+* `FinalizeInit()`: Called when the map finishes loading.
+* `Tick()`: Called every tick while the job isn't suspended. Keep it cheap.
+* `Notify_AreaRemoved(Area area)`: Called when an area is deleted, so the job can stop using it.
+
+## Other members you can override
+
+* `IsTransferable`: Whether the job can be exported, saved in templates and carried on gravships. Defaults to `true`.
+* `ExpectedAdditionalCount`: How much the job's pending designations will add to the trigger's count once they're done (e.g. wood on trees already marked for cutting). It's drawn as a dimmer part of the progress bar.
+* `Label`, `IsValid`, `IsCompletedTooltip`, `IsSuspendedTooltip`, `IsSuspendedDueToExceptionTooltip`, `MaxUpperThreshold`, `UpdateInterval`.
+
+## Useful helpers
+
+* `GetThingsSorted`/`GetTargetsSorted` filter and sort candidates by a score that can depend on their distance from the colony, spread over several ticks.
+* `IsReachable(thing, pathEndMode, danger)` checks whether any free colonist can reach a target, honoring the job's reachability setting.
+* `Distance(thing, source)` uses path-based distance when the player has turned that on for the job.
+* `CompOfType<T>()`, `CompsOfType<T>()` and `ForAllCompsOfType<T>(action)` find the job's [comps](ManagerJobComp).
