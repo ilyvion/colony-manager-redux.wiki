@@ -87,6 +87,11 @@ Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and
 ## Other members you can override
 
 * `IsTransferable`: Whether the job can be exported, saved in templates and carried on gravships. Defaults to `true`.
+* `IsUnusedAutoCreatedJob`: Whether your mod created the job automatically and it hasn't run yet. A landing gravship doesn't count such a job as a local job that conflicts with its own, and replaces it if it carries a job of the same type. Defaults to `false`. The Power job, for example, returns `true` until it first runs if it was created automatically:
+
+  ```csharp
+  public override bool IsUnusedAutoCreatedJob => _autoCreated && !HasBeenUpdated;
+  ```
 * `ExpectedAdditionalCount`: How much the job's pending designations will add to the trigger's count once they're done (e.g. wood on trees already marked for cutting). It's drawn as a dimmer part of the progress bar.
 * `Label`, `IsValid`, `IsCompletedTooltip`, `IsSuspendedTooltip`, `IsSuspendedDueToExceptionTooltip`, `MaxUpperThreshold`, `UpdateInterval`.
 
