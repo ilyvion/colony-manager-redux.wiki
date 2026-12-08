@@ -50,7 +50,7 @@ When the manager colonist works on a job, the job's work is split into two phase
 
 Because the gather phase only decides, a colonist who gets interrupted partway through hasn't changed anything, and once the execute phase finishes, the colonist's work finishes right away. Since the game can change between the two phases, the execute phase should check that each target is still valid (still spawned, still allowed, not already designated) before acting on it.
 
-Both methods are coroutines from ilyvion's Laboratory and can spread their work over several ticks: `yield return new ResumeAfterTicks(n)` pauses, and `yield return otherCoroutine.ResumeWhenOtherCoroutineIsCompleted()` runs another coroutine to completion. Use the [performance settings](Performance-settings) to decide how often to pause.
+Both methods are coroutines from ilyvion's Laboratory and can spread their work over several ticks: `yield return new ResumeAfterTicks(n)` pauses, and `yield return otherCoroutine.ResumeWhenOtherCoroutineSucceeds()` runs another coroutine to completion. If that coroutine throws, the waiting one fails with the same exception; `ResumeWhenOtherCoroutineIsCompleted()` resumes regardless, so with it a failure in the other coroutine goes unnoticed. Use the [performance settings](Performance-settings) to decide how often to pause.
 
 `ManagerLog jobLog` is the log entry for this run, shown in the logs tab. Use `jobLog.AddDetail(text, targets)` to record what the job did; the targets become clickable in the log.
 
@@ -70,6 +70,7 @@ A job that throws from any of its methods is suspended and the exception is show
 Set `Trigger` in the constructor. `Trigger_Threshold` is the trigger the mod's own jobs use: a target count, a comparison (less than, equal to, and so on), a thing filter and optionally a stockpile, with the configuration UI drawn by `DrawTriggerConfig` and progress bars drawn in the job list. Pass `Trigger_Threshold.AccumulationOnlyOps` to its constructor if your job can only add to the stock, not remove from it, so the "greater than" comparison isn't offered. In your gather phase:
 * `Trigger.State` is `true` while the job still has work to do.
 * `GetDirective(count)` says whether the count should go up, down or stay as it is, which is what to use for comparisons other than "less than".
+* `Trigger_Threshold.State` and `GetCurrentCount()` throw if counting the items failed, so the job is suspended instead of working from a wrong count.
 
 A custom trigger can derive from the abstract `Trigger` class.
 
@@ -93,6 +94,7 @@ Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and
   public override bool IsUnusedAutoCreatedJob => _autoCreated && !HasBeenUpdated;
   ```
 * `ExpectedAdditionalCount`: How much the job's pending designations will add to the trigger's count once they're done (e.g. wood on trees already marked for cutting). It's drawn as a dimmer part of the progress bar.
+* `ExpectedAdditionalCountFailed`: Return `true` when counting `ExpectedAdditionalCount` failed, so it's the last count that worked; the UI then marks it with a red '?'. If the count comes from a `MultiTickCachedValue`, return its `IsFailed`.
 * `Label`, `IsValid`, `IsCompletedTooltip`, `IsSuspendedTooltip`, `IsSuspendedDueToExceptionTooltip`, `MaxUpperThreshold`, `UpdateInterval`.
 
 ## Useful helpers

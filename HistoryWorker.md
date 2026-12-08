@@ -69,7 +69,7 @@ public sealed class History : HistoryWorker<ManagerJob_MyJob>
         {
             yield return managerJob.TriggerThreshold
                 .GetCurrentCountCoroutine(count)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
         }
         else
         {
@@ -97,7 +97,7 @@ Optionally, also override:
 * `HistoryUpdateCoroutine(job, tick)`: Runs before the per-chapter coroutines, e.g. to count things once for all chapters.
 * `UpdatesMax` and `GetMaxForHistoryChapterCoroutine`: Set `UpdatesMax` to `true` to also record a maximum per chapter, which the power tab uses for its detailed legend.
 
-History updates of all jobs run one at a time, spread over several ticks. If they take so long that the next update is due before the previous one has finished, the mod logs a warning and skips an update.
+History updates of all jobs run one at a time, spread over several ticks. If they take so long that the next update is due before the previous one has finished, the mod logs a warning and skips an update. If one of your worker's coroutines throws, the mod logs an error and records nothing for that update.
 
 > [!NOTE]
 > The non-coroutine `GetCountForHistoryChapter`, `GetTargetForHistoryChapter` and `GetMaxForHistoryChapter` are obsolete; override the coroutine versions instead.
