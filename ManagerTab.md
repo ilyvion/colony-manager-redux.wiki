@@ -25,7 +25,15 @@ By default, `DoTabContents` draws a "New job" button and the list of jobs on the
 * `DrawLocalListEntry`, `GetMainLabel` and `GetSubLabel`, which draw a job's row in the job list (the sub label defaults to the job's targets). The overview tab uses `GetMainLabel` and `GetSubLabel` too.
 * `DrawOverviewDetails`, which draws the selected job's details in the overview tab. It draws the job's history graph by default.
 
-A newly created job isn't managed until the player says so. The mod's tabs show a "Manage" button for an unmanaged selected job, which sets `IsManaged = true` and adds it with `Manager.JobTracker.Add(job)`, and a "Delete" button for a managed one, which calls `Manager.JobTracker.Delete(job)` and selects a new job from `MakeNewJob()`.
+A newly created job isn't managed until the player says so. In a `ManagerTab<TJob>`, call `DrawManageDeleteButton(rect)` to draw the button the mod's tabs use for this:
+* For an unmanaged selected job, it draws a "Manage" button, which sets `IsManaged = true`, adds the job with `Manager.JobTracker.Add(job)`, calls `PostManageJob(job)` and then `Refresh()`.
+* For a managed one, it draws a "Delete" button, which asks the player to confirm (Shift-click skips that) and then deletes the job with `Manager.JobTracker.Delete(job)`. If the job is still the selected one, it calls `PostDeleteSelectedJob()`, which selects a new job from `MakeNewJob()` by default. Then it calls `Refresh()`.
+
+Override `PostManageJob` or `PostDeleteSelectedJob` to change what the tab shows afterwards. For example, the production tab selects nothing after a delete:
+
+```csharp
+protected override void PostDeleteSelectedJob() => Selected = null;
+```
 
 ### Sections
 
@@ -67,7 +75,7 @@ The mod's own UI helpers are public too, including:
 * `PreOpen()`/`PostOpen()` and `PreClose()`/`PostClose()`: Called when the player switches to or away from the tab, and when the manager window opens or closes while the tab is the current one.
 * `PreSelect()`/`PostSelect()`: Called around a job being selected.
 * `Tick()`: Called every tick.
-* `Refresh()`: Called after the player reorders jobs; the mod's tabs also call it after adding or deleting a job.
+* `Refresh()`: Called after the player reorders jobs, and by `DrawManageDeleteButton` after it adds or deletes a job.
 * `Notify_PawnsChanged()`: Called when the colony's pawns change.
 
 ## Saving
