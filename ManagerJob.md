@@ -80,7 +80,7 @@ Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and
 
 * `PostMake()`: Called once after a new job is created. Copy your default settings into the job here.
 * `ExposeData()`: Call `base.ExposeData()` first. A job is saved in three situations: normal saving and loading; moving to another map on a gravship, where `Manager.ScribeSameMapData` is `false`; and importing, exporting or applying a job template, where `Manager.ScribeSameGameData` is also `false`. Only save references to things, areas, stockpiles and designations when `Manager.ScribeSameMapData` is `true`. Save game-specific values such as tick timestamps only when `Manager.ScribeSameGameData` is `true`. `Utilities.Scribe_AreaByLabel` and `Utilities.Scribe_AreasByLabel` save areas by name otherwise, so they're restored on a map that has areas with the same names.
-* `PreExport()`/`PostExport()` and `PreImport()`/`PostImport()`: Called around export and import, e.g. to drop allowed targets that don't exist in the game being imported into.
+* `PreExport()`/`PostExport()` and `PreImport()`/`PostImport()`: Called around export and import, e.g. to drop allowed targets that don't exist in the game being imported into. An exception thrown from `PreExport()` or `PostExport()` is logged and the job is still exported.
 * `FinalizeInit()`: Called when the map finishes loading.
 * `Tick()`: Called every tick while the job isn't suspended. Keep it cheap.
 * `Notify_AreaRemoved(Area area)`: Called when an area is deleted, so the job can stop using it.
