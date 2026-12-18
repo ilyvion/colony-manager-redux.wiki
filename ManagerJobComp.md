@@ -41,7 +41,7 @@ A comp's `Parent` is the job it belongs to. From the job, use `CompOfType<T>()`,
 * `CompTick()`: Called every tick while the job isn't suspended.
 * `PostExposeData()`: Called from the base `ManagerJob.ExposeData()`. The same [rules about what to save when](ManagerJob#lifecycle-and-saving) apply.
 * `FinalizeInit()`: Called when the map finishes loading, after the job's own `FinalizeInit()`.
-* `Notify_AreaRemoved(Area area)`: Called when an area is deleted, after the job's own [`Notify_AreaRemoved`](ManagerJob), so a comp that keeps its own references to areas can stop using it. It's called even if the job's override doesn't call `base`.
+* `Notify_AreaRemoved(Area area)`: Called when an area is deleted, after the job's own [`Notify_AreaRemoved`](ManagerJob), so a comp that keeps its own references to areas can stop using it. It's called even if the job's override doesn't call `base` or throws. An exception thrown from it is logged without stopping the job's other comps or other jobs from being notified.
 * `PreRenderSection`/`PostRenderSection` and `RenderSectionPrefix`/`RenderSectionPostfix`: Called around every section a [`ManagerTab<TJob>`](ManagerTab#sections) draws with `DrawSection`, with the section's column and section names, so a comp can draw extra content before or after specific sections. The prefix and postfix are drawn inside the section and return the height they used; the pre and post render methods run outside it.
 
 ## Custom rendering in the overview and import/export tabs

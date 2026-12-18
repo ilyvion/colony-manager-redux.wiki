@@ -83,7 +83,7 @@ Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and
 * `PreExport()`/`PostExport()` and `PreImport()`/`PostImport()`: Called around export and import, e.g. to drop allowed targets that don't exist in the game being imported into. An exception thrown from `PreExport()` or `PostExport()` is logged and the job is still exported.
 * `FinalizeInit()`: Called when the map finishes loading.
 * `Tick()`: Called every tick while the job isn't suspended. Keep it cheap.
-* `Notify_AreaRemoved(Area area)`: Called when an area is deleted, so the job can stop using it.
+* `Notify_AreaRemoved(Area area)`: Called when an area is deleted, so the job can stop using it. An exception thrown from it is logged without stopping other jobs or the job's comps from being notified.
 
 ## Other members you can override
 
