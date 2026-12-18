@@ -22,7 +22,7 @@ public sealed class ManagerTab_MyJob(Manager manager) : ManagerTab<ManagerJob_My
 By default, `DoTabContents` draws a "New job" button and the list of jobs on the left, and calls `DoMainContent` with the rest of the space when a job is selected. When a tab is made, it also creates a new, unmanaged job and selects it, so the player can start configuring it right away. Override these to change that:
 * `ShouldHaveNewJobButton`, `AllowJobDeselect`, `DoMainContentWhenNothingSelected` and `CreateNewSelectedJobOnMake`.
 * `DoJobList`, `DrawNewJobButton` and `DoTabContents` itself.
-* `DrawLocalListEntry`, `GetMainLabel` and `GetSubLabel`, which draw a job's row in the job list (the sub label defaults to the job's targets). The overview tab uses `GetMainLabel` and `GetSubLabel` too.
+* `DrawLocalListEntry`, `GetMainLabel` and `GetSubLabel`, which draw a job's row in the job list (the sub label defaults to the job's targets). The overview tab uses `GetMainLabel` and `GetSubLabel` too, and its search matches the job's label, the tab's label and `GetSubLabel`.
 * `DrawOverviewDetails`, which draws the selected job's details in the overview tab. It draws the job's history graph by default.
 
 A newly created job isn't managed until the player says so. In a `ManagerTab<TJob>`, call `DrawManageDeleteButton(rect)` to draw the button the mod's tabs use for this:
