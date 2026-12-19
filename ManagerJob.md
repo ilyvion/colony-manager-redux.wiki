@@ -88,7 +88,7 @@ Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and
 ## Other members you can override
 
 * `IsTransferable`: Whether the job can be exported, saved in templates and carried on gravships. Defaults to `true`.
-* `IsUnusedAutoCreatedJob`: Whether your mod created the job automatically and it isn't in use yet. When a gravship lands, such a job never makes the game ask which jobs to keep, whether it's the map's or the gravship's, and the map's is replaced if the gravship carries a job of the same type. Launching a gravship without a manager database doesn't warn that such a job will be left behind. Defaults to `false`. The Power job, for example, returns `true` until it first runs if it was created automatically:
+* `IsUnusedAutoCreatedJob`: Whether your mod created the job automatically and it isn't in use yet. When a gravship lands, such a job never makes the game ask which jobs to keep, whether it's the map's or the gravship's, and the map's is replaced if the gravship carries a job of the same type. Launching a gravship without a manager database doesn't warn that such a job will be left behind. Save what it's computed from when `Manager.ScribeSameGameData` is `true`, so a gravship's copy of the job keeps it. Defaults to `false`. The Power job, for example, returns `true` until it first runs if it was created automatically:
 
   ```csharp
   public override bool IsUnusedAutoCreatedJob => _autoCreated && !HasBeenUpdated;
