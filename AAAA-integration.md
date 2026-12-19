@@ -41,4 +41,6 @@ Each entry in `fields` is one area setting of your job:
 
 Mistakes in these fields, like a field name that doesn't exist on the job or has the wrong type, are reported as errors in the log.
 
+An array of `Area`s is switched in place, position by position. If its length changes while the job is on its safe areas (for example when a save made during danger mode is loaded with a version of your mod whose array is longer), only the positions the old and new arrays share are switched back, the others are left as they are, and a warning is logged.
+
 The mod's own [patch](../blob/main/Integrations/AAAA/Common/Patches/ManagerJobAreaPatches.xml) is a complete example covering all of its jobs.
