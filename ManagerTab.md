@@ -28,11 +28,18 @@ By default, `DoTabContents` draws a "New job" button and the list of jobs on the
 A newly created job isn't managed until the player says so. In a `ManagerTab<TJob>`, call `DrawManageDeleteButton(rect)` to draw the button the mod's tabs use for this:
 * For an unmanaged selected job, it draws a "Manage" button, which sets `IsManaged = true`, adds the job with `Manager.JobTracker.Add(job)`, calls `PostManageJob(job)` and then `Refresh()`.
 * For a managed one, it draws a "Delete" button, which asks the player to confirm (Shift-click skips that) and then deletes the job with `Manager.JobTracker.Delete(job)`. If the job is still the selected one, it calls `PostDeleteSelectedJob()`, which selects a new job from `MakeNewJob()` by default. Then it calls `Refresh()`.
+* For a managed one, it also draws a "Copy" button one button width to the left of the rect, so leave that space free in your tab's layout. "Copy" selects a new, unmanaged job with the selected job's settings, which the player can change before clicking "Manage". The copy is made the way exporting and importing the job would make it: your job's `ExposeData` runs with `Manager.ScribeSameGameData` and `Manager.ScribeSameMapData` both `false`, between `PreExport` and `PostExport`. `PreImport` and `PostImport` aren't called, since the copy isn't added to the manager's jobs until the player manages it.
 
 Override `PostManageJob` or `PostDeleteSelectedJob` to change what the tab shows afterwards. For example, the production tab selects nothing after a delete:
 
 ```csharp
 protected override void PostDeleteSelectedJob() => Selected = null;
+```
+
+Override `AllowJobCopy` to leave the "Copy" button off, for example when a map can only have one job per target. The livestock tab, which has one job per animal kind, does:
+
+```csharp
+protected override bool AllowJobCopy => false;
 ```
 
 ### Sections
@@ -75,7 +82,7 @@ The mod's own UI helpers are public too, including:
 * `PreOpen()`/`PostOpen()` and `PreClose()`/`PostClose()`: Called when the player switches to or away from the tab, and when the manager window opens or closes while the tab is the current one.
 * `PreSelect()`/`PostSelect()`: Called around a job being selected.
 * `Tick()`: Called every tick.
-* `Refresh()`: Called after the player reorders jobs, and by `DrawManageDeleteButton` after it adds or deletes a job.
+* `Refresh()`: Called after the player reorders jobs, and by `DrawManageDeleteButton` after it adds, deletes or copies a job.
 * `Notify_PawnsChanged()`: Called when the colony's pawns change.
 
 ## Saving
