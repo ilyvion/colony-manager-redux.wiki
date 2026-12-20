@@ -40,6 +40,8 @@ Each entry in `fields` is one area setting of your job:
 * `showIfFieldWithName` and `showIfFieldValue`: The name of a field on your job, and a value; the toggle is shown only while the field's value, as text (`ToString()`), is that value. Use this when your tab only draws the area's section for one value of a field, like a job type enum. For an enum field, the value must be one of its members. The two must be set together.
 * `toggleLabelKey` and `toggleTooltipKey`: Translation keys for the toggle's label and tooltip, for when the default 'Use AAAA evacuation for area(s)' doesn't fit. The label is also used in the Job Defaults tab, where all of a job type's toggles are listed together, so give each field its own label when your job has more than one area.
 
+While a field's toggle is hidden by the hide or show settings, danger mode doesn't switch its area, even if the toggle is on. An area already switched when its toggle becomes hidden is still switched back once the danger has passed.
+
 Mistakes in these fields, like a field name that doesn't exist on the job or has the wrong type, are reported as errors in the log.
 
 ## Toggling all areas at once
