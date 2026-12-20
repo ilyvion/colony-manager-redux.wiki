@@ -79,6 +79,7 @@ Players can hide a feature in the mod settings. A hidden feature's tab and setti
 ## Other extension points
 
 * [`RecipeProductResolver`](RecipeProductResolver): if your mod adds recipes whose product isn't a single fixed thing, a resolver tells the Production job what they produce.
+* [`AreaFilter`](AreaFilter): hide areas from the manager's area selectors, depending on who the area is for.
 * [Performance settings](Performance-settings): mark your job's coroutines so players can tune how much work they do per tick.
 * [AAAA integration](AAAA-integration): let the areas your job uses take part in AAAA's evacuation mode.
 * If your mod adds its own grav engine, add `CM_ManagerDatabase` to the engine's `linkableFacilities` (in its `CompProperties_AffectedByFacilities`) so a manager database built on the gravship can carry manager jobs between maps. Colony Manager Redux does this for the vanilla grav engine and Vanilla Gravship Expanded's engines.

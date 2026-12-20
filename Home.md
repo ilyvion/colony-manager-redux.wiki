@@ -16,6 +16,7 @@ If you just want to use the mod, the [README](https://github.com/ilyvion/colony-
   * [`ManagerComp`](ManagerComp): comps that add behavior to the per-map manager.
   * [`HistoryWorker`](HistoryWorker): records the data shown in a job's history graph.
   * [`RecipeProductResolver`](RecipeProductResolver): tells the Production job what a recipe produces.
+  * [`AreaFilter`](AreaFilter): hides areas from the manager's area selectors.
 * Other topics:
   * [Performance settings](Performance-settings): exposing your coroutines in the mod's performance settings.
   * [AAAA integration](AAAA-integration): letting your job's areas take part in AAAA's evacuation mode.
