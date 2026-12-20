@@ -37,13 +37,14 @@ Each entry in `fields` is one area setting of your job:
 * `scribeLabelPrefix`: A prefix for the names the toggle's state is saved under; unique per field. Required.
 * `defaultValue`: Whether the toggle starts on, until a player changes the job type's default in the Job Defaults tab (see below). `false` by default.
 * `hideIfFieldWithNameIsFalse` and `hideIfFieldWithNameIsTrue`: The name of a `bool` field on your job; the toggle is hidden while that field is `false` (or `true`). Use this when the area only applies while some other option is on.
+* `showIfFieldWithName` and `showIfFieldValue`: The name of a field on your job, and a value; the toggle is shown only while the field's value, as text (`ToString()`), is that value. Use this when your tab only draws the area's section for one value of a field, like a job type enum. For an enum field, the value must be one of its members. The two must be set together.
 * `toggleLabelKey` and `toggleTooltipKey`: Translation keys for the toggle's label and tooltip, for when the default 'Use AAAA evacuation for area(s)' doesn't fit. The label is also used in the Job Defaults tab, where all of a job type's toggles are listed together, so give each field its own label when your job has more than one area.
 
 Mistakes in these fields, like a field name that doesn't exist on the job or has the wrong type, are reported as errors in the log.
 
 ## Toggling all areas at once
 
-For a job with several areas, the comp can also draw an 'Use AAAA evacuation for all areas' toggle, which turns every area's toggle on or off at once. It's drawn in a section of its own, headed 'AAAA evacuation', after the section you name with these two settings on the comp itself (next to `fields`), which must be set together:
+For a job with several areas, the comp can also draw an 'Use AAAA evacuation for all areas' toggle, which turns on or off at once every area toggle the job currently shows, leaving the hidden ones (see the hide and show settings above) as they are. It's hidden while the job shows none of its area toggles, and drawn in a section of its own, headed 'AAAA evacuation', after the section you name with these two settings on the comp itself (next to `fields`), which must be set together:
 * `allAreasSectionColumn`: The column name your `ManagerTab` passes to `DrawSection`.
 * `allAreasAfterSection`: The name of the section to draw the toggle's section after. Pick one that's always shown.
 
