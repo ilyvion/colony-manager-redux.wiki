@@ -28,6 +28,22 @@ public override void PostMake() =>
 
 Anything other than your job can get the instance with `ColonyManagerReduxMod.Settings.ManagerDefaultSettingsFor<T>(def)`.
 
+## Job comp defaults
+
+A `ManagerDefaultSettings` also holds the [default settings of your job's comps](ManagerJobCompDefaultSettings), including comps other mods patch into your `ManagerDef`, like the [AAAA integration's](AAAA-integration). They're saved along with your own fields, as long as your `ExposeData()` calls `base.ExposeData()`. To show them, call `DoCompDefaultSettings(ref position, width)` inside the section column your `DoTabContents` draws, after your own sections; it draws a section for each:
+
+```csharp
+public override void DoTabContents(Rect inRect)
+{
+    Widgets_Section.BeginSectionColumn(inRect, "MyJob.Settings", out var position, out var width);
+    Widgets_Section.Section(ref position, width, DrawTargetCount, "MyMod.DefaultTargetCount".Translate());
+    DoCompDefaultSettings(ref position, width);
+    Widgets_Section.EndSectionColumn("MyJob.Settings", position);
+}
+```
+
+`CompDefaultSettings` lists them, and `CompDefaultSettingsFor(props)` finds the one for a comp's properties.
+
 If an earlier version of your mod kept these defaults in its `ManagerSettings` class, override `MigrateFrom(ManagerSettings legacy)` to copy them over from the old settings object, returning `true` if `legacy` was of your old type. Keep the old `ManagerSettings` class around (no longer referenced by your `ManagerDef`) so the saved settings can still be loaded into it; once migrated, the old entry is no longer saved.
 
 I recommend looking at the [`ManagerDefaultSettings`s](../tree/main/Source/ColonyManagerRedux.Managers/ManagerJobs/Settings) from the mod (e.g. `ManagerDefaultSettings_Foraging`, `ManagerDefaultSettings_Mining`) for complete examples, including `ManagerDefaultSettings_Livestock`, which additionally hosts a nested tab strip for per-animal overrides within its own `DoTabContents`.

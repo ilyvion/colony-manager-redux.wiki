@@ -13,6 +13,7 @@ If you just want to use the mod, the [README](https://github.com/ilyvion/colony-
   * [`ManagerSettings`](ManagerSettings): global settings, shown as a tab in the mod settings window.
   * [`ManagerDefaultSettings`](ManagerDefaultSettings): the defaults new jobs start with, shown in the shared Job Defaults tab.
   * [`ManagerJobComp`](ManagerJobComp): comps that add behavior to jobs, including custom rendering in the overview and import/export tabs.
+  * [`ManagerJobCompDefaultSettings`](ManagerJobCompDefaultSettings): the defaults a job comp starts with on new jobs, shown in the Job Defaults tab.
   * [`ManagerComp`](ManagerComp): comps that add behavior to the per-map manager.
   * [`HistoryWorker`](HistoryWorker): records the data shown in a job's history graph.
   * [`RecipeProductResolver`](RecipeProductResolver): tells the Production job what a recipe produces.

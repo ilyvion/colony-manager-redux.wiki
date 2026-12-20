@@ -35,9 +35,14 @@ A `ManagerDef` can't have two job comps of the same `compClass`. Override `Confi
 
 A comp's `Parent` is the job it belongs to. From the job, use `CompOfType<T>()`, `CompsOfType<T>()` or `ForAllCompsOfType<T>(action)` to find its comps.
 
+## Default settings
+
+Set `defaultSettingsClass` on your properties class to give the comp defaults that players can change in the Job Defaults tab, and that new jobs start with. The comp reads them from its `DefaultSettings` property, usually in `PostMake()`. See [`ManagerJobCompDefaultSettings`](ManagerJobCompDefaultSettings).
+
 ## Members you can override
 
-* `Initialize()`: Called when the comp is created, after `Props` is set.
+* `Initialize()`: Called when the comp is created, after `Props` is set. This includes comps of jobs that are loaded, so it's not the place to apply default settings.
+* `PostMake()`: Called once on a newly made job, after the job's own `PostMake()`, but not on jobs that are loaded, copied or imported. Copy your [default settings](ManagerJobCompDefaultSettings) into the comp here. An exception thrown from it is logged without stopping the job or its other comps from being made.
 * `CompTick()`: Called every tick while the job isn't suspended.
 * `PostExposeData()`: Called from the base `ManagerJob.ExposeData()`. The same [rules about what to save when](ManagerJob#lifecycle-and-saving) apply.
 * `FinalizeInit()`: Called when the map finishes loading, after the job's own `FinalizeInit()`.

@@ -68,6 +68,8 @@ These fields are as follows:
   * [`CompProperties_DrawOverviewListEntry`](ManagerJobComp#custom-rendering-in-the-overview-and-importexport-tabs), which lets a job change how it's shown in the overview tab.
   * [`CompProperties_DrawExportListEntry`](ManagerJobComp#custom-rendering-in-the-overview-and-importexport-tabs), which lets a job change how it's shown in the import/export tab.
   * `CompProperties_ManagerJobOverview`, which stores the job's manual group in the overview tab. It's added automatically to every `ManagerDef` that has a `managerJobClass`, so don't add it yourself; a `ManagerDef` with two comps of the same class is a config error.
+
+  A job comp can have [default settings](ManagerJobCompDefaultSettings) of its own, shown in the Job Defaults tab with those of your `managerDefaultSettingsClass`.
 * `managerComps`: A list of [`ManagerCompProperties`](ManagerComp). Like comps in the base game, these add extra features to the manager itself, the map component that owns a map's jobs and tabs. Some examples from Colony Manager Redux itself are:
   * [`LogsComp`](../blob/main/Source/ColonyManagerRedux.Managers/ManagerTabs/ManagerTab_Logs.LogsComp.cs), which records job logs.
   * [`LivestockCachesComp`](../blob/main/Source/ColonyManagerRedux.Managers/ManagerJobs/ManagerJob_Livestock.LivestockCachesComp.cs), which the livestock jobs use to cache various pawn data during game play for performance reasons.
