@@ -97,6 +97,12 @@ Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and
 * `ExpectedAdditionalCountFailed`: Return `true` when counting `ExpectedAdditionalCount` failed, so it's the last count that worked; the UI then marks it with a red '?'. If the count comes from a `MultiTickCachedValue`, return its `IsFailed`.
 * `Label`, `IsValid`, `IsCompletedTooltip`, `IsSuspendedTooltip`, `IsSuspendedDueToExceptionTooltip`, `MaxUpperThreshold`, `UpdateInterval`.
 
+  An `UpdateInterval` you create yourself takes its label either as a string or as a function that is called each time the label is read. Pass a function for a translated label, so it follows the player's language:
+
+  ```csharp
+  new UpdateInterval(GenDate.TicksPerDay * 3, () => "MyMod.EveryThreeDays".Translate())
+  ```
+
 ## Useful helpers
 
 * `GetThingsSorted`/`GetTargetsSorted` filter and sort candidates by a score that can depend on their distance from the colony, spread over several ticks.
