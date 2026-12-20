@@ -1,4 +1,4 @@
-When [AAAA](https://steamcommunity.com/sharedfiles/filedetails/?id=3264193512) is active, the area settings of the mod's jobs get an extra 'Use AAAA evacuation' toggle. When it's on and AAAA switches an area into danger mode, the job switches to AAAA's safe version of the area (e.g. 'Area#safe', using the suffix from AAAA's settings), and switches back once the danger has passed. Your own jobs' areas can get the same toggle by adding a job comp to your `ManagerDef`; no code is needed.
+When [AAAA](https://steamcommunity.com/sharedfiles/filedetails/?id=3264193512) is active, the area settings of the mod's jobs get an extra 'Use AAAA evacuation' toggle. When it's on and AAAA switches an area into danger mode, the job switches to AAAA's safe version of the area (e.g. 'Area#safe', using the suffix from AAAA's settings), and switches back once the danger has passed. Each switch adds an entry to the job's log listing the areas it moved, and any area that has no safe version and was left as it is. Your own jobs' areas can get the same toggle by adding a job comp to your `ManagerDef`; no code is needed.
 
 ## Adding the toggle to your job's areas
 
