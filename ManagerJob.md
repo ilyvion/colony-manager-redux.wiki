@@ -54,7 +54,7 @@ Both methods are coroutines from ilyvion's Laboratory and can spread their work 
 
 `ManagerLog jobLog` is the log entry for this run, shown in the logs tab. Use `jobLog.AddDetail(text, targets)` to record what the job did; the targets become clickable in the log.
 
-A job that throws from any of its methods is suspended and the exception is shown in its tab, without affecting other jobs.
+A job that throws from any of its methods is suspended and the exception is shown in its tab, without affecting other jobs. The exception's text is saved with the game; after loading, `CausedException` is a stand-in that holds that text, not an exception of the original type.
 
 > [!NOTE]
 > `TryDoJobCoroutine`, the single-phase method jobs used to override, still works but is obsolete and will be removed. A job that overrides it instead of the two phases has all its work run in the execute phase.
