@@ -71,6 +71,7 @@ Set `Trigger` in the constructor. `Trigger_Threshold` is the trigger the mod's o
 * `Trigger.State` is `true` while the job still has work to do.
 * `GetDirective(count)` says whether the count should go up, down or stay as it is, which is what to use for comparisons other than "less than".
 * `Trigger_Threshold.State` and `GetCurrentCount()` throw if counting the items failed, so the job is suspended instead of working from a wrong count.
+* `AllOps` and `AccumulationOnlyOps` both let the player pick 'No threshold' (`Ops.NoThreshold`), which keeps the job active whatever the count is. `State` is then always `true`, `DoesCountMeetTarget(count)` always `false` and `GetDirective(count)` always `Increase`, so a job that uses those needs nothing more. If your job reads `TargetCount` itself, check `HasThreshold` first, since the target doesn't apply without a threshold. `TargetLabel` and `TargetCountLabel` say 'no threshold' in place of the target, for your labels and logs. To not offer it, pass your own list of `Ops` to the constructor.
 
 A custom trigger can derive from the abstract `Trigger` class.
 

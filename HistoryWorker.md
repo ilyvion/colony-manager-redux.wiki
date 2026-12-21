@@ -85,12 +85,14 @@ public sealed class History : HistoryWorker<ManagerJob_MyJob>
     )
     {
         target.Value = chapterDef == MyChapterDefOf.MyMod_HistoryStock
-            ? managerJob.TriggerThreshold.TargetCount
+            ? managerJob.TriggerThreshold.EffectiveTargetCount
             : 0;
         yield break;
     }
 }
 ```
+
+`Trigger_Threshold.EffectiveTargetCount` is the target count, or 0 while the job has no threshold, so no target is recorded for it.
 
 Optionally, also override:
 * `HistoryUpdateTick(job, tick)`: Called on the update tick, before any of the coroutines start.
