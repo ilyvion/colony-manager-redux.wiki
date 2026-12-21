@@ -18,7 +18,7 @@ The comp's fields are:
 * `workerClass`: Your `HistoryWorker` class. Required.
 * `chapters`: The `ManagerJobHistoryChapterDef`s to record, in order. Required.
 * `periodShown`: The period the graph shows at first: `Day` (default), `Month` or `Year`.
-* `yAxisSuffix`: A unit shown on the graph's y axis, like `W` for watts. Empty by default.
+* `yAxisSuffix`: A unit shown on the graph's y axis, like `W` for watts. Empty by default. It's read from the def when a save is loaded, so changing it also applies to jobs in existing saves.
 * `drawOptions`: Whether the graph has an options button, which lets the player pick the period shown, show or hide the legend, copy the shown period's values to the clipboard as CSV and clear the job's history. `true` by default.
 * `drawInlineLegend`: Whether the legend is drawn inside the graph at first. `true` by default.
 * `allowTogglingLegend`: Whether the options button offers to show or hide the legend (only for graphs with more than one chapter). `true` by default.
