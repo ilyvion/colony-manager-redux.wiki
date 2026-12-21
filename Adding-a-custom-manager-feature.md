@@ -35,6 +35,7 @@ A manager feature is a tab in the manager window, usually together with a job ty
     <managerSettingsClass>My.Custom.ManagerSettings</managerSettingsClass>
     <managerDefaultSettingsClass>My.Custom.ManagerDefaultSettings</managerDefaultSettingsClass>
     <managerTabClass>My.Custom.ManagerTab</managerTabClass>
+    <managerTabConceptDef>MyCustomManagerTabLesson</managerTabConceptDef>
     <jobComps>
         <li Class="ColonyManagerRedux.CompProperties_ManagerJobHistory">
             <workerClass>My.Custom.ManagerJob+History</workerClass>
@@ -63,6 +64,8 @@ These fields are as follows:
 * `managerSettingsClass`: The [`ManagerSettings`](ManagerSettings) class of your feature. Optional. These get their own tab in the Colony Manager Redux mod settings window, for settings that are global to your feature. It's up to you whether you put such settings there or in your own mod's settings.
 * `managerDefaultSettingsClass`: The [`ManagerDefaultSettings`](ManagerDefaultSettings) class of your feature. Optional. Use it for the default values a newly created job of your feature starts with (target counts, culling behavior, thresholds, etc.); these are shown in the shared Job Defaults tab of the mod settings window rather than getting a tab of their own.
 * `managerTabClass`: The [`ManagerTab`](ManagerTab) class of your feature. Unlike the other classes, this one is required, and each `ManagerDef` needs its own; two defs sharing a tab class is a config error. It's responsible for everything shown in your feature's tab in the manager window. Like the other three classes, it must be a non-abstract class; naming an abstract one, such as `ManagerTab` itself, is a config error.
+* `managerTabConceptDef`: A [lesson about your tab](Learning-helper-lessons) for the game's learning helper. Optional.
+* `managerTabConceptOpportunityType`: How important that lesson is: `GoodToKnow`, `Important` or `Critical`. Optional; defaults to `GoodToKnow`, which the learning helper holds back while it already shows several lessons.
 * `jobComps`: A list of [`ManagerJobCompProperties`](ManagerJobComp). Like comps in the base game, these add extra features to the feature's jobs. The ones provided by Colony Manager Redux itself are:
   * [`CompProperties_ManagerJobHistory`](HistoryWorker), which records the job's data over time and draws it as a graph.
   * [`CompProperties_DrawOverviewListEntry`](ManagerJobComp#custom-rendering-in-the-overview-and-importexport-tabs), which lets a job change how it's shown in the overview tab.
@@ -82,6 +85,7 @@ Players can hide a feature in the mod settings. A hidden feature's tab and setti
 
 * [`RecipeProductResolver`](RecipeProductResolver): if your mod adds recipes whose product isn't a single fixed thing, a resolver tells the Production job what they produce.
 * [`AreaFilter`](AreaFilter): hide areas from the manager's area selectors, depending on who the area is for.
+* [Learning helper lessons](Learning-helper-lessons): explain your tab to new players through the game's learning helper.
 * [Performance settings](Performance-settings): mark your job's coroutines so players can tune how much work they do per tick.
 * [AAAA integration](AAAA-integration): let the areas your job uses take part in AAAA's evacuation mode.
 * If your mod adds its own grav engine, add `CM_ManagerDatabase` to the engine's `linkableFacilities` (in its `CompProperties_AffectedByFacilities`) so a manager database built on the gravship can carry manager jobs between maps. Colony Manager Redux does this for the vanilla grav engine and Vanilla Gravship Expanded's engines.
