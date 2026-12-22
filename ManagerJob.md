@@ -138,10 +138,10 @@ Some things to know when saving work data:
 * The class needs a parameterless constructor, which can be private.
 * Leave out things that are gone when saving, and drop references that are `null` after loading.
 * A `Designation` can't be saved by reference. Save its target and def, and look it up in `PostLoadInit` with `Utilities.FindGameDesignation(target, def, map)`.
-* Things whose def has `saveCompressible` set, such as natural rock, usually can't be saved by reference either. Save their cell and def.
+* Things whose def has `saveCompressible` set, such as natural rock and rock chunks, usually can't be saved by reference either. Save their cell and def, and look them up in your execute phase: they aren't on the map yet in `PostLoadInit`.
 * If any part of loading the work data throws, or your mod's class is gone, the work is dropped with a warning and the job starts over. If you change what the work data means in an update, save a version number in it and throw from `ExposeData()` when it's one you can't read.
 
-The reasons for discarding paused work still apply after loading, as do the time limit and the one in-game day it can stay paused. Work isn't saved in exports and templates, or when moving to another map on a gravship. `ManagerJob_Hunting`, `ManagerJob_Forestry` and `ManagerJob_Foraging` are complete examples.
+The reasons for discarding paused work still apply after loading, as do the time limit and the one in-game day it can stay paused. Work isn't saved in exports and templates, or when moving to another map on a gravship. `ManagerJob_Hunting`, `ManagerJob_Forestry`, `ManagerJob_Foraging` and `ManagerJob_Mining` are complete examples.
 
 ## Members to implement
 
