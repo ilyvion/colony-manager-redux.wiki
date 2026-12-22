@@ -38,6 +38,8 @@ The attribute isn't inherited, so mark each class and method that declares a cor
 
 If a method only uses one of the two settings, turn off the other one so it isn't shown, e.g. `[CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]` for a method that only pauses between steps. `HasTicksBetweenOperationsSetting` does the same for the other setting. Turning off both is an error: the method is logged as an error and left out of the settings.
 
+Pausing more often or for longer makes a job take longer, and managers stop working on a job that goes over the player's [time limit](ManagerJob#doing-the-work-gather-and-execute).
+
 ## Labels
 
 Each marked method is listed in the advanced settings under a translated label whose key is `ColonyManagerRedux.PerformanceSettings.` followed by the method's full name (namespace, class and method name), encoded as an XML name. Add it to your mod's `Languages/English/Keyed`:

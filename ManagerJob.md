@@ -64,6 +64,8 @@ Deleting or suspending a job also discards the work a manager is doing on it at 
 
 A coroutine that is discarded doesn't run any further, but its `finally` blocks do. If a job suspends or deletes itself from one of its phases, that phase stops at its next `yield return`. `JobTracker.IsRunningJobs` is `false` while work is paused, and `JobTracker.HasPausedRun` is `true`.
 
+Managers may work on one job for as long as the player's 'Time limit for working on a job' setting allows, which is 12 in-game hours by default; `ColonyManagerReduxMod.Settings.JobTimeLimitTicks` has it in ticks, with 0 meaning no limit. Both phases count together, but not the time the work is paused or gathered work waits for the colonist's progress. A job that goes over the limit is stopped, which discards its work, and waits for its next update interval. If its next run goes over the limit too, the job is suspended and shows the player why. A run that finishes within the limit, or unsuspending the job, clears that count. So make sure your job can finish well within the limit on a large map, also when the player has lowered the [performance settings](Performance-settings). The limit only works on a coroutine that yields; one that never does freezes the game, like any other method that never returns.
+
 To find out whether the player changed the settings, the mod compares what [`ExposeData()`](#lifecycle-and-saving) saves when the job is exported, so most jobs need to do nothing. If your job has settings it doesn't export, such as references to buildings or pawns, return them from `SettingsLeftOutOfExport`:
 
 ```csharp
