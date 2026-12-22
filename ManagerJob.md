@@ -48,7 +48,27 @@ When the manager colonist works on a job, the job's work is split into two phase
 * `GatherJobDataCoroutine` runs as soon as the colonist starts working at the manager station. It decides what needs to be done (find candidate targets, sort them, work out how many designations to add or remove) **without changing anything in the game**, and puts its decisions in `data.Value`. Leaving `data.Value` as `null` means there's nothing to do, and the execute phase is skipped.
 * `ExecuteJobDataCoroutine` runs near the end of the colonist's work and applies the decisions in `data`. Set `workDone.Value = true` if the job actually changed something; if it didn't, the manager moves on to the next job in the same work session.
 
-Because the gather phase only decides, a colonist who gets interrupted partway through hasn't changed anything, and once the execute phase finishes, the colonist's work finishes right away. Since the game can change between the two phases, the execute phase should check that each target is still valid (still spawned, still allowed, not already designated) before acting on it.
+Because the gather phase only decides, it leaves nothing half-done in the game if it's interrupted, and once the execute phase finishes, the colonist's work finishes right away.
+
+When the colonist is interrupted (to eat or sleep, for example) or an AI manager loses power, both methods are paused where they are, and the next manager continues them. This can happen at any `yield return`, and up to one in-game day can pass before the work continues. So check that each target is still valid (still spawned, still allowed, not already designated) after a `yield return` and before acting on it, in the gather phase and in the execute phase. For a `Designation` you're about to delete, `designation.IsInGame()` tells you whether it still exists.
+
+The paused work is discarded, and the job stays due, if:
+
+* the job is deleted, suspended or forced to update (`Untouch()`)
+* the player changes the job's settings
+* the map is removed
+* no manager continues it within one in-game day
+* other work is started with `Manager.TryDoWork()` or `Manager.TryGatherWork()`
+
+A coroutine that is discarded doesn't run any further, but its `finally` blocks do. `JobTracker.IsRunningJobs` is `false` while work is paused, and `JobTracker.HasPausedRun` is `true`.
+
+To find out whether the player changed the settings, the mod compares what [`ExposeData()`](#lifecycle-and-saving) saves when the job is exported, so most jobs need to do nothing. If your job has settings it doesn't export, such as references to buildings or pawns, return them from `SettingsLeftOutOfExport`:
+
+```csharp
+public override IEnumerable<object?> SettingsLeftOutOfExport => [Master, Trainer];
+```
+
+Conversely, only save values that change by themselves, such as recorded history, when `Manager.ScribeSameGameData` is `true`. Otherwise paused work on the job is always discarded.
 
 Both methods are coroutines from ilyvion's Laboratory and can spread their work over several ticks: `yield return new ResumeAfterTicks(n)` pauses, and `yield return otherCoroutine.ResumeWhenOtherCoroutineSucceeds()` runs another coroutine to completion. If that coroutine throws, the waiting one fails with the same exception; `ResumeWhenOtherCoroutineIsCompleted()` resumes regardless, so with it a failure in the other coroutine goes unnoticed. Use the [performance settings](Performance-settings) to decide how often to pause.
 
