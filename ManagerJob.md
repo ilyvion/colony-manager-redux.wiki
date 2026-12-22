@@ -60,7 +60,9 @@ The paused work is discarded, and the job stays due, if:
 * no manager continues it within one in-game day
 * other work is started with `Manager.TryDoWork()` or `Manager.TryGatherWork()`
 
-A coroutine that is discarded doesn't run any further, but its `finally` blocks do. `JobTracker.IsRunningJobs` is `false` while work is paused, and `JobTracker.HasPausedRun` is `true`.
+Deleting or suspending a job also discards the work a manager is doing on it at that moment, in either phase. Forcing an update or changing the settings doesn't: the manager finishes what it's doing.
+
+A coroutine that is discarded doesn't run any further, but its `finally` blocks do. If a job suspends or deletes itself from one of its phases, that phase stops at its next `yield return`. `JobTracker.IsRunningJobs` is `false` while work is paused, and `JobTracker.HasPausedRun` is `true`.
 
 To find out whether the player changed the settings, the mod compares what [`ExposeData()`](#lifecycle-and-saving) saves when the job is exported, so most jobs need to do nothing. If your job has settings it doesn't export, such as references to buildings or pawns, return them from `SettingsLeftOutOfExport`:
 
