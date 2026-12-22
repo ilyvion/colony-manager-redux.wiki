@@ -159,7 +159,7 @@ Set `Trigger` in the constructor. `Trigger_Threshold` is the trigger the mod's o
 
 A custom trigger can derive from the abstract `Trigger` class.
 
-Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and back to `Active` when it isn't. A completed job is shown with a stamp in the job list, and its runs aren't logged until it becomes active again.
+Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and back to `Active` when it isn't. If your job cleans up when it becomes completed, set `Completed` in the execute phase, after cleaning up: gathered work can be discarded before it's executed, and a job that is already completed by then wouldn't clean up on its next run. A completed job is shown with a stamp in the job list, and its runs aren't logged until it becomes active again.
 
 ## Lifecycle and saving
 
