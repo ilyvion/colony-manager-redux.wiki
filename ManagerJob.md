@@ -59,6 +59,7 @@ The paused work is discarded, and the job stays due, if:
 * the map is removed
 * no manager continues it within one in-game day
 * other work is started with `Manager.TryDoWork()` or `Manager.TryGatherWork()`
+* the game is saved and loaded, unless your job [saves its work](#continuing-after-a-save-and-load)
 
 Deleting or suspending a job also discards the work a manager is doing on it at that moment, in either phase. Forcing an update or changing the settings doesn't: the manager finishes what it's doing.
 
@@ -82,6 +83,65 @@ A job that throws from any of its methods is suspended and the exception is show
 
 > [!NOTE]
 > `TryDoJobCoroutine`, the single-phase method jobs used to override, still works but is obsolete and will be removed. A job that overrides it instead of the two phases has all its work run in the execute phase.
+
+## Continuing after a save and load
+
+By default, a job a manager was in the middle of starts over when the save is loaded: it's still due, so the next manager gathers again. If gathering is slow, you can let the job keep its decisions by implementing `IExposable` on its work data class. When the game is saved after the gather phase has finished, the work data is saved too. After loading, the next manager continues with the execute phase, without gathering again. Work that is still being gathered is never saved.
+
+The position inside your coroutine isn't saved. `ExecuteJobDataCoroutine` runs again **from the top** with the loaded work data, even if it was halfway through when the game was saved. So only opt in if every step of it is safe to repeat:
+
+* Skip a decision that has already been applied or is no longer valid, without logging anything. Check the game itself for this: is the plant already designated, is the designation already gone?
+* Don't add, spend or count anything twice. Set values rather than toggling them.
+* `workDone` and `jobLog` are saved along with the work data, so they still hold what was done and logged before the save. If you log something that isn't tied to a change, such as 'nothing to do', save a flag in the work data that says you have.
+
+```csharp
+public sealed class WorkData : IExposable
+{
+    public List<Thing> ToDesignate = [];
+
+    public void ExposeData()
+    {
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            ToDesignate.RemoveAll(t => !t.Spawned);
+        }
+        Scribe_Collections.Look(ref ToDesignate, "toDesignate", LookMode.Reference);
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            ToDesignate ??= [];
+            ToDesignate.RemoveAll(t => t == null);
+        }
+    }
+}
+
+[CoroutineSettingsMethod]
+protected override Coroutine ExecuteJobDataCoroutine(ManagerLog jobLog, WorkData data, Boxed<bool> workDone)
+{
+    foreach (var thing in data.ToDesignate)
+    {
+        // Also skips what was designated before the game was saved.
+        if (!thing.Spawned || Manager.map.designationManager.DesignationOn(thing, DesignationDefOf.HarvestPlant) != null)
+        {
+            continue;
+        }
+
+        AddDesignation(thing);
+        jobLog.AddDetail("MyMod.Designated".Translate(thing.LabelShort), thing);
+        workDone.Value = true;
+        yield return ResumeImmediately.Singleton;
+    }
+}
+```
+
+Some things to know when saving work data:
+
+* The class needs a parameterless constructor, which can be private.
+* Leave out things that are gone when saving, and drop references that are `null` after loading.
+* A `Designation` can't be saved by reference. Save its target and def, and look it up in `PostLoadInit` with `Utilities.FindGameDesignation(target, def, map)`.
+* Things whose def has `saveCompressible` set, such as natural rock, usually can't be saved by reference either. Save their cell and def.
+* If any part of loading the work data throws, or your mod's class is gone, the work is dropped with a warning and the job starts over. If you change what the work data means in an update, save a version number in it and throw from `ExposeData()` when it's one you can't read.
+
+The reasons for discarding paused work still apply after loading, as do the time limit and the one in-game day it can stay paused. Work isn't saved in exports and templates, or when moving to another map on a gravship. `ManagerJob_Forestry` is a complete example.
 
 ## Members to implement
 
