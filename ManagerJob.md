@@ -90,7 +90,7 @@ By default, a job a manager was in the middle of starts over when the save is lo
 
 The position inside your coroutine isn't saved. `ExecuteJobDataCoroutine` runs again **from the top** with the loaded work data, even if it was halfway through when the game was saved. So only opt in if every step of it is safe to repeat:
 
-* Skip a decision that has already been applied or is no longer valid, without logging anything. Check the game itself for this: is the plant already designated, is the designation already gone?
+* Skip a decision that has already been applied or is no longer valid, without logging anything. Check the game itself for this: is the plant already designated, is the designation already gone? Check that the reason for the change still holds too, since it may have been applied and completed before the save: a berry bush that was designated and then harvested is still there, without a designation, and shouldn't be designated again until it has regrown.
 * Don't add, spend or count anything twice. Set values rather than toggling them.
 * `workDone` and `jobLog` are saved along with the work data, so they still hold what was done and logged before the save. If you log something that isn't tied to a change, such as 'nothing to do', save a flag in the work data that says you have.
 
@@ -120,7 +120,7 @@ protected override Coroutine ExecuteJobDataCoroutine(ManagerLog jobLog, WorkData
     foreach (var thing in data.ToDesignate)
     {
         // Also skips what was designated before the game was saved.
-        if (!thing.Spawned || Manager.map.designationManager.DesignationOn(thing, DesignationDefOf.HarvestPlant) != null)
+        if (!thing.Spawned || Manager.map.designationManager.DesignationOn(thing, DesignationDefOf.CutPlant) != null)
         {
             continue;
         }
@@ -141,7 +141,7 @@ Some things to know when saving work data:
 * Things whose def has `saveCompressible` set, such as natural rock, usually can't be saved by reference either. Save their cell and def.
 * If any part of loading the work data throws, or your mod's class is gone, the work is dropped with a warning and the job starts over. If you change what the work data means in an update, save a version number in it and throw from `ExposeData()` when it's one you can't read.
 
-The reasons for discarding paused work still apply after loading, as do the time limit and the one in-game day it can stay paused. Work isn't saved in exports and templates, or when moving to another map on a gravship. `ManagerJob_Forestry` is a complete example.
+The reasons for discarding paused work still apply after loading, as do the time limit and the one in-game day it can stay paused. Work isn't saved in exports and templates, or when moving to another map on a gravship. `ManagerJob_Forestry` and `ManagerJob_Foraging` are complete examples.
 
 ## Members to implement
 
