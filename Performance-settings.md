@@ -19,7 +19,8 @@ public sealed class ManagerJob_MyJob : ManagerJob<ManagerSettings, MyWorkData>
         );
 
         var i = 0;
-        foreach (var thing in candidates)
+        // A copy, since the game's own list can change while the coroutine waits.
+        foreach (var thing in Manager.map.listerThings.AllThings.ToList())
         {
             // ... look at thing ...
 

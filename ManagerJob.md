@@ -19,7 +19,7 @@ public sealed class ManagerJob_MyJob
 {
     public sealed class WorkData
     {
-        public List<Thing> ToDesignate = [];
+        public List<Plant> ToDesignate = [];
     }
 
     public ManagerJob_MyJob(Manager manager)
@@ -77,6 +77,88 @@ Conversely, only save values that change by themselves, such as recorded history
 
 Both methods are coroutines from ilyvion's Laboratory and can spread their work over several ticks: `yield return new ResumeAfterTicks(n)` pauses, and `yield return otherCoroutine.ResumeWhenOtherCoroutineSucceeds()` runs another coroutine to completion. If that coroutine throws, the waiting one fails with the same exception; `ResumeWhenOtherCoroutineIsCompleted()` resumes regardless, so with it a failure in the other coroutine goes unnoticed. Use the [performance settings](Performance-settings) to decide how often to pause.
 
+This is what the two phases can look like for a job that marks plants for harvesting. To keep it short, it leaves out counting how many plants are needed to reach the threshold's target, and removing designations:
+
+```csharp
+private List<Designation> _designations = [];
+
+private bool CanDesignate(Plant plant) =>
+    plant.Spawned
+    && plant.HarvestableNow
+    && Manager.map.designationManager.DesignationOn(plant) == null;
+
+[CoroutineSettingsMethod]
+protected override Coroutine GatherJobDataCoroutine(ManagerLog jobLog, AnyBoxed<WorkData?> data)
+{
+    if (!Trigger!.State)
+    {
+        yield break;
+    }
+
+    var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
+        (Func<ManagerLog, AnyBoxed<WorkData?>, Coroutine>)GatherJobDataCoroutine
+    );
+    var ticksBetweenOperations = ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
+        (Func<ManagerLog, AnyBoxed<WorkData?>, Coroutine>)GatherJobDataCoroutine
+    );
+
+    WorkData workData = new();
+    var i = 0;
+    // A copy, since the game's own list can change while the coroutine waits.
+    foreach (var plant in Manager.map.listerThings.AllThings.OfType<Plant>().ToList())
+    {
+        if (CanDesignate(plant))
+        {
+            workData.ToDesignate.Add(plant);
+        }
+
+        if (++i % operationsPerTick == 0)
+        {
+            yield return new ResumeAfterTicks(ticksBetweenOperations);
+        }
+    }
+
+    if (workData.ToDesignate.Count > 0)
+    {
+        data.Value = workData;
+    }
+}
+
+[CoroutineSettingsMethod]
+protected override Coroutine ExecuteJobDataCoroutine(ManagerLog jobLog, WorkData data, Boxed<bool> workDone)
+{
+    var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
+        (Func<ManagerLog, WorkData, Boxed<bool>, Coroutine>)ExecuteJobDataCoroutine
+    );
+    var ticksBetweenOperations = ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
+        (Func<ManagerLog, WorkData, Boxed<bool>, Coroutine>)ExecuteJobDataCoroutine
+    );
+
+    var i = 0;
+    foreach (var plant in data.ToDesignate)
+    {
+        // A lot can have happened to the plant since it was gathered.
+        if (!CanDesignate(plant))
+        {
+            continue;
+        }
+
+        Designation designation = new(plant, DesignationDefOf.HarvestPlant);
+        Manager.map.designationManager.AddDesignation(designation);
+        _designations.Add(designation);
+        jobLog.AddDetail("MyMod.Designated".Translate(plant.LabelShort), plant);
+        workDone.Value = true;
+
+        if (++i % operationsPerTick == 0)
+        {
+            yield return new ResumeAfterTicks(ticksBetweenOperations);
+        }
+    }
+}
+```
+
+Don't loop over a list that something else can change, such as one of the game's own, with a `yield return` inside the loop. If the list changes while the coroutine waits, the loop throws and the job is suspended. Loop over a copy, as above.
+
 `ManagerLog jobLog` is the log entry for this run, shown in the logs tab. Use `jobLog.AddDetail(text, targets)` to record what the job did; the targets become clickable in the log.
 
 A job that throws from any of its methods is suspended and the exception is shown in its tab, without affecting other jobs. The exception's text is saved with the game; after loading, `CausedException` is a stand-in that holds that text, not an exception of the original type.
@@ -95,41 +177,29 @@ The position inside your coroutine isn't saved. `ExecuteJobDataCoroutine` runs a
 * Don't add, spend or count anything twice. Set values rather than toggling them.
 * `workDone` and `jobLog` are saved along with the work data, so they still hold what was done and logged before the save. If you log something that isn't tied to a change, such as 'nothing to do', save a flag in the work data that says you have.
 
+The execute phase of the [example above](#doing-the-work-gather-and-execute) is already safe to repeat: `CanDesignate` skips plants that have been designated, and plants that have been harvested and haven't regrown. So all that job needs is work data that can be saved:
+
 ```csharp
 public sealed class WorkData : IExposable
 {
-    public List<Thing> ToDesignate = [];
+    public List<Plant> ToDesignate = [];
 
     public void ExposeData()
     {
         if (Scribe.mode == LoadSaveMode.Saving)
         {
-            ToDesignate.RemoveAll(t => !t.Spawned);
+            // A copy, since the execute phase may be in the middle of the list.
+            var toSave = ToDesignate.Where(p => p.Spawned).ToList();
+            Scribe_Collections.Look(ref toSave, "toDesignate", LookMode.Reference);
+            return;
         }
+
         Scribe_Collections.Look(ref ToDesignate, "toDesignate", LookMode.Reference);
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
             ToDesignate ??= [];
-            ToDesignate.RemoveAll(t => t == null);
+            ToDesignate.RemoveAll(p => p == null);
         }
-    }
-}
-
-[CoroutineSettingsMethod]
-protected override Coroutine ExecuteJobDataCoroutine(ManagerLog jobLog, WorkData data, Boxed<bool> workDone)
-{
-    foreach (var thing in data.ToDesignate)
-    {
-        // Also skips what was designated before the game was saved.
-        if (!thing.Spawned || Manager.map.designationManager.DesignationOn(thing, DesignationDefOf.CutPlant) != null)
-        {
-            continue;
-        }
-
-        AddDesignation(thing);
-        jobLog.AddDetail("MyMod.Designated".Translate(thing.LabelShort), thing);
-        workDone.Value = true;
-        yield return ResumeImmediately.Singleton;
     }
 }
 ```
@@ -137,12 +207,13 @@ protected override Coroutine ExecuteJobDataCoroutine(ManagerLog jobLog, WorkData
 Some things to know when saving work data:
 
 * The class needs a parameterless constructor, which can be private.
+* The game can be saved while your execute phase is partway through, and it carries on afterwards. So don't change the work data in `ExposeData()` when saving.
 * Leave out things that are gone when saving, and drop references that are `null` after loading.
 * A `Designation` can't be saved by reference. Save its target and def, and look it up in `PostLoadInit` with `Utilities.FindGameDesignation(target, def, map)`.
 * Things whose def has `saveCompressible` set, such as natural rock and rock chunks, usually can't be saved by reference either. Save their cell and def, and look them up in your execute phase: they aren't on the map yet in `PostLoadInit`.
 * If any part of loading the work data throws, or your mod's class is gone, the work is dropped with a warning and the job starts over. If you change what the work data means in an update, save a version number in it and throw from `ExposeData()` when it's one you can't read.
 
-The reasons for discarding paused work still apply after loading, as do the time limit and the one in-game day it can stay paused. Work isn't saved in exports and templates, or when moving to another map on a gravship. `ManagerJob_Hunting`, `ManagerJob_Forestry`, `ManagerJob_Foraging`, `ManagerJob_Mining` and `ManagerJob_Production` are complete examples.
+The reasons for discarding paused work still apply after loading, as do the time limit and the one in-game day it can stay paused. Work isn't saved in exports and templates, or when moving to another map on a gravship. `ManagerJob_Hunting`, `ManagerJob_Forestry`, `ManagerJob_Foraging`, `ManagerJob_Mining`, `ManagerJob_Production` and `ManagerJob_Livestock` are complete examples.
 
 ## Members to implement
 
@@ -166,7 +237,7 @@ Set `JobState` to `ManagerJobState.Completed` when the trigger is satisfied, and
 ## Lifecycle and saving
 
 * `PostMake()`: Called once after a new job is created. Copy your default settings into the job here.
-* `ExposeData()`: Call `base.ExposeData()` first. A job is saved in three situations: normal saving and loading; moving to another map on a gravship, where `Manager.ScribeSameMapData` is `false`; and importing, exporting, applying a job template or copying a job with a tab's "Copy" button, where `Manager.ScribeSameGameData` is also `false`. Only save references to things, areas, stockpiles and designations when `Manager.ScribeSameMapData` is `true`. Save game-specific values such as tick timestamps only when `Manager.ScribeSameGameData` is `true`. `Utilities.Scribe_AreaByLabel` and `Utilities.Scribe_AreasByLabel` save areas by name otherwise, so they're restored on a map that has areas with the same names.
+* `ExposeData()`: Call `base.ExposeData()` first. A job is saved in three situations: normal saving and loading; moving to another map on a gravship, where `Manager.ScribeSameMapData` is `false`; and importing, exporting, applying a job template or copying a job with a tab's "Copy" button, where `Manager.ScribeSameGameData` is also `false`. Only save references to things, areas, stockpiles and designations when `Manager.ScribeSameMapData` is `true`. Save game-specific values such as tick timestamps only when `Manager.ScribeSameGameData` is `true`. `Utilities.Scribe_AreaByLabel` and `Utilities.Scribe_AreasByLabel` save areas by name otherwise, so they're restored on a map that has areas with the same names. `Utilities.Scribe_Designations(ref _designations, Manager.map)` saves the designations your job has placed.
 * `PreExport()`/`PostExport()` and `PreImport()`/`PostImport()`: Called around export and import, e.g. to drop allowed targets that don't exist in the game being imported into. Copying a job with a tab's "Copy" button calls only `PreExport()`/`PostExport()`. An exception thrown from `PreExport()` or `PostExport()` is logged and the job is still exported.
 * `FinalizeInit()`: Called when the map finishes loading.
 * `Tick()`: Called every tick while the job isn't suspended. Keep it cheap.

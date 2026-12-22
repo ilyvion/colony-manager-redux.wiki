@@ -60,7 +60,7 @@ protected override void DoMainContent(Rect rect)
 }
 
 private float DrawArea(ManagerJob_MyJob job, Vector2 pos, float width) =>
-    AreaAllowedGUI.DoAllowedAreaSelectorsWithInvert(ref pos, width, ref job.Area, ref job.InvertArea, AreaPurpose.Colonists, 5, Manager);
+    ColonyManagerRedux.AreaAllowedGUI.DoAllowedAreaSelectorsWithInvert(ref pos, width, ref job.Area, ref job.InvertArea, AreaPurpose.Colonists, 5, Manager);
 ```
 
 A section's drawer function draws at the given position and returns the height it used. The column and section names identify the section to job comps, which can add content before and after it (this is how the [AAAA integration](AAAA-integration) adds its toggle under area sections), so keep them stable once released. Pass a method, not a lambda, as the drawer function, or pass an `id`; a lambda has no stable identity, and the mod logs a warning about it.

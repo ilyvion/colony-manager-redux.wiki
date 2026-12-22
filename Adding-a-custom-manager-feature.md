@@ -16,8 +16,10 @@ A manager feature is a tab in the manager window, usually together with a job ty
       <li>ilyvion.colonymanagerredux</li>
   </loadAfter>
   ```
-* The API's types live in the `ColonyManagerRedux` namespace. Its asynchronous methods return Laboratory's `IEnumerable<IResumeCondition>`, which the mod's code (and the examples on this wiki) refer to through an alias:
+* The API's types live in the `ColonyManagerRedux` namespace. It also uses types from Laboratory, such as `Boxed<T>`. Its asynchronous methods return Laboratory's `IEnumerable<IResumeCondition>`, which the mod's code (and the examples on this wiki) refer to through an alias:
   ```csharp
+  using ColonyManagerRedux;
+  using ilyvion.Laboratory;
   using ilyvion.Laboratory.Coroutines;
   using Coroutine = System.Collections.Generic.IEnumerable<ilyvion.Laboratory.Coroutines.IResumeCondition>;
   ```

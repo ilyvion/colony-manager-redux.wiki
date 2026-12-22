@@ -25,7 +25,7 @@ public sealed class CompProperties_MyOtherJobComp : ManagerJobCompProperties
 
 public sealed class MyOtherJobComp : ManagerJobComp
 {
-    public CompProperties_MyOtherJobComp Props => (CompProperties_MyOtherJobComp)base.Props;
+    public new CompProperties_MyOtherJobComp Props => (CompProperties_MyOtherJobComp)base.Props;
 
     protected override void CompTick() { ... }
 }
